@@ -1,0 +1,767 @@
+<!DOCTYPE html>
+<html lang="cs">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+<meta name="theme-color" content="#0e0f11">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="FitTracker">
+<link rel="manifest" href="manifest.json">
+<link rel="apple-touch-icon" href="apple-touch-icon.png">
+<link rel="apple-touch-icon" sizes="120x120" href="apple-touch-icon-120.png">
+<link rel="apple-touch-icon" sizes="152x152" href="apple-touch-icon-152.png">
+<link rel="apple-touch-icon" sizes="167x167" href="apple-touch-icon-167.png">
+<link rel="apple-touch-icon" sizes="180x180" href="apple-touch-icon-180.png">
+<title>FitTracker</title>
+<link href="https://fonts.googleapis.com/css2?family=DM+Mono:wght@400;500&family=Sora:wght@300;400;500;600&display=swap" rel="stylesheet">
+<style>
+:root{--bg:#0e0f11;--surface:#16181c;--surface2:#1e2026;--border:#2a2d35;--border2:#363a45;--text:#f0f1f3;--muted:#7a7f8e;--faint:#3a3f4d;--green:#3ddc84;--green-dim:#1a4733;--green-mid:#2a9e60;--amber:#f5c842;--amber-dim:#3d3010;--blue:#4fa3e8;--blue-dim:#162d45;--red:#e85050;--red-dim:#3d1616;--purple:#a78bfa;--radius:12px;--radius-sm:8px;--mono:'DM Mono',monospace;--sans:'Sora',sans-serif;--safe-top:env(safe-area-inset-top,0px);--safe-bottom:env(safe-area-inset-bottom,0px)}
+*{box-sizing:border-box;margin:0;padding:0}
+body{font-family:var(--sans);background:var(--bg);color:var(--text);min-height:100vh;line-height:1.6}
+.view{display:none}.view.active{display:flex}
+#view-projects{flex-direction:column;min-height:100vh;padding:calc(28px + var(--safe-top)) 20px calc(28px + var(--safe-bottom));max-width:540px;margin:0 auto}
+.projects-header{display:flex;align-items:center;justify-content:space-between;margin-bottom:28px}
+.projects-logo{display:flex;align-items:center;gap:10px}
+.logo-icon{width:36px;height:36px;background:var(--green);border-radius:10px;display:flex;align-items:center;justify-content:center;flex-shrink:0}
+.logo-icon svg{width:20px;height:20px}
+.logo-text h1{font-size:17px;font-weight:600;letter-spacing:-0.3px}
+.logo-text p{font-size:11px;color:var(--muted);font-family:var(--mono)}
+.settings-btn{width:34px;height:34px;background:var(--surface);border:1px solid var(--border);border-radius:var(--radius-sm);display:flex;align-items:center;justify-content:center;cursor:pointer;color:var(--muted);transition:all 0.15s}
+.settings-btn:hover{color:var(--text);border-color:var(--border2)}
+.section-label{font-size:10px;font-family:var(--mono);color:var(--muted);letter-spacing:1px;text-transform:uppercase;margin-bottom:10px}
+.project-card{background:var(--surface);border:1px solid var(--border);border-radius:var(--radius);padding:16px 18px;margin-bottom:10px;cursor:pointer;transition:border-color 0.15s,background 0.15s;display:flex;align-items:center;gap:14px}
+.project-card:hover{border-color:var(--border2);background:var(--surface2)}
+.project-icon{width:40px;height:40px;border-radius:10px;display:flex;align-items:center;justify-content:center;font-size:20px;flex-shrink:0}
+.project-info{flex:1;min-width:0}
+.project-name{font-size:15px;font-weight:500;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.project-meta{font-size:12px;color:var(--muted);font-family:var(--mono);margin-top:2px}
+.project-prog{margin-top:8px}
+.project-prog-track{height:3px;background:var(--faint);border-radius:2px;margin-top:4px;overflow:hidden}
+.project-prog-fill{height:100%;border-radius:2px;background:var(--green);transition:width 0.3s}
+.project-arrow{color:var(--muted);flex-shrink:0}
+.add-project-btn{width:100%;padding:14px;background:transparent;border:1px dashed var(--border2);border-radius:var(--radius);color:var(--muted);font-family:var(--sans);font-size:14px;cursor:pointer;transition:all 0.15s;margin-top:4px;display:flex;align-items:center;justify-content:center;gap:8px}
+.add-project-btn:hover{border-color:var(--green-mid);color:var(--green);background:var(--green-dim)}
+#view-tracker{min-height:100vh}
+.app{display:grid;grid-template-columns:260px 1fr;min-height:100vh}
+.sidebar{background:var(--surface);border-right:1px solid var(--border);padding:20px;padding-top:calc(20px + var(--safe-top));position:sticky;top:0;height:100vh;overflow-y:auto;display:flex;flex-direction:column;gap:18px}
+.sidebar-top{display:flex;align-items:center;gap:10px;padding-bottom:14px;border-bottom:1px solid var(--border)}
+.back-btn{width:28px;height:28px;background:transparent;border:1px solid var(--border);border-radius:6px;color:var(--muted);cursor:pointer;font-size:13px;display:flex;align-items:center;justify-content:center;flex-shrink:0;transition:all 0.15s}
+.back-btn:hover{color:var(--text);border-color:var(--border2)}
+.sidebar-proj-name{font-size:13px;font-weight:500;flex:1;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.nav-label{font-size:10px;font-family:var(--mono);color:var(--muted);letter-spacing:1px;text-transform:uppercase;margin-bottom:6px}
+.stats-grid{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+.stat-box{background:var(--surface2);border:1px solid var(--border);border-radius:var(--radius-sm);padding:10px}
+.stat-box .val{font-size:20px;font-family:var(--mono);font-weight:500;color:var(--green);line-height:1}
+.stat-box .lbl{font-size:10px;color:var(--muted);margin-top:4px;font-family:var(--mono)}
+.prog-label{display:flex;justify-content:space-between;font-size:11px;font-family:var(--mono);color:var(--muted);margin-bottom:5px}
+.prog-track{height:4px;background:var(--faint);border-radius:2px;overflow:hidden}
+.prog-fill{height:100%;background:var(--green);border-radius:2px;transition:width 0.4s ease}
+.week-nav-btn{width:100%;display:flex;align-items:center;gap:8px;background:transparent;border:1px solid transparent;border-radius:var(--radius-sm);padding:6px 8px;cursor:pointer;margin-bottom:2px;transition:background 0.1s}
+.week-nav-btn:hover{background:var(--surface2)}.week-nav-btn.active{background:var(--surface2);border-color:var(--border)}
+.wn-num{font-family:var(--mono);font-size:12px;font-weight:500;width:22px;flex-shrink:0;text-align:left}
+.wn-bar-wrap{flex:1;height:3px;background:var(--faint);border-radius:2px;overflow:hidden}
+.wn-bar{height:100%;border-radius:2px;transition:width 0.3s}
+.wn-pct{font-family:var(--mono);font-size:10px;width:28px;text-align:right;flex-shrink:0}
+.main{padding:22px 26px;padding-top:calc(22px + var(--safe-top));overflow-y:auto}
+.main-header{margin-bottom:18px}
+.phase-title{font-size:20px;font-weight:600;letter-spacing:-0.4px}
+.phase-sub{font-size:12px;color:var(--muted);margin-top:3px;font-family:var(--mono)}
+.days-grid{display:flex;flex-direction:column;gap:10px;margin-bottom:18px}
+.day-card{background:var(--surface);border:1px solid var(--border);border-radius:var(--radius);overflow:hidden;transition:border-color 0.2s}
+.day-card:hover{border-color:var(--border2)}.day-card.completed{border-color:var(--green-mid)}
+.day-header{display:flex;align-items:center;gap:12px;padding:13px 15px;cursor:pointer;user-select:none}
+.day-check{width:24px;height:24px;border-radius:50%;border:1.5px solid var(--border2);background:transparent;flex-shrink:0;cursor:pointer;transition:all 0.15s;display:flex;align-items:center;justify-content:center}
+.day-check.done{background:var(--green);border-color:var(--green)}
+.day-check.done::after{content:'';display:block;width:9px;height:5px;border-left:2px solid #000;border-bottom:2px solid #000;transform:rotate(-45deg) translateY(-1px)}
+.day-info{flex:1}.day-name{font-size:14px;font-weight:500}.day-meta{font-size:11px;color:var(--muted);font-family:var(--mono);margin-top:1px}
+.day-actions{display:flex;align-items:center;gap:8px}
+.start-btn{padding:5px 11px;background:var(--blue-dim);border:1px solid var(--blue);border-radius:20px;color:var(--blue);font-size:11px;font-family:var(--mono);cursor:pointer;transition:all 0.15s;white-space:nowrap}
+.start-btn:hover{background:var(--blue);color:#000}
+.chevron-btn{background:transparent;border:none;color:var(--muted);cursor:pointer;padding:4px;display:flex;align-items:center;transition:transform 0.2s}
+.chevron-btn.open{transform:rotate(180deg)}
+.exercise-list{border-top:1px solid var(--border);display:none}.exercise-list.open{display:block}
+.ex-row{display:flex;align-items:center;gap:10px;padding:10px 15px;border-bottom:1px solid var(--border);transition:background 0.1s}
+.ex-row:last-child{border-bottom:none}.ex-row:hover{background:var(--surface2)}
+.ex-check{width:17px;height:17px;border-radius:4px;border:1.5px solid var(--border2);flex-shrink:0;cursor:pointer;transition:all 0.15s;display:flex;align-items:center;justify-content:center}
+.ex-check.checked{background:var(--green);border-color:var(--green)}
+.ex-check.checked::after{content:'';display:block;width:7px;height:4px;border-left:1.5px solid #000;border-bottom:1.5px solid #000;transform:rotate(-45deg) translateY(-1px)}
+.ex-name{flex:1;font-size:13px}.ex-name.done{text-decoration:line-through;color:var(--muted)}
+.ex-sets{font-size:11px;font-family:var(--mono);background:var(--surface2);border:1px solid var(--border);padding:2px 8px;border-radius:20px;color:var(--muted);white-space:nowrap}
+.ex-tag{font-size:10px;font-family:var(--mono);padding:2px 6px;border-radius:20px;white-space:nowrap}
+.ex-tag.hold{background:var(--amber-dim);color:var(--amber);border:1px solid #5a4820}
+.info-btn{width:20px;height:20px;background:transparent;border:1px solid var(--border2);border-radius:50%;color:var(--muted);font-size:10px;cursor:pointer;flex-shrink:0;display:flex;align-items:center;justify-content:center;transition:all 0.15s;font-family:var(--mono)}
+.info-btn:hover{border-color:var(--blue);color:var(--blue)}
+.timer-start-btn{padding:2px 8px;background:var(--amber-dim);border:1px solid #5a4820;border-radius:20px;color:var(--amber);font-size:10px;font-family:var(--mono);cursor:pointer;transition:all 0.15s;white-space:nowrap}
+.timer-start-btn:hover{background:var(--amber);color:#000}
+.extras-section{margin-top:4px}
+.extras-label{font-size:10px;font-family:var(--mono);color:var(--muted);letter-spacing:1px;text-transform:uppercase;margin-bottom:8px}
+.extra-card{background:var(--surface);border:1px solid var(--border);border-radius:var(--radius-sm);padding:10px 14px;margin-bottom:8px}
+.extra-title{font-size:13px;font-weight:500;color:var(--green);margin-bottom:3px}
+.extra-text{font-size:12px;color:var(--muted)}
+.rest-timer{position:fixed;bottom:calc(18px + var(--safe-bottom));right:18px;width:190px;background:var(--surface);border:1px solid var(--border2);border-radius:var(--radius);padding:14px;box-shadow:0 8px 32px rgba(0,0,0,0.5);display:none;z-index:100}
+.rest-timer.visible{display:block}
+.rest-timer-label{font-size:10px;font-family:var(--mono);color:var(--muted);letter-spacing:1px;text-transform:uppercase;margin-bottom:8px}
+.rest-presets{display:flex;gap:4px;margin-bottom:10px}
+.rest-preset{flex:1;padding:4px;background:transparent;border:1px solid var(--border);border-radius:6px;color:var(--muted);font-family:var(--mono);font-size:10px;cursor:pointer;text-align:center;transition:all 0.15s}
+.rest-preset:hover,.rest-preset.active{border-color:var(--green-mid);color:var(--green);background:var(--green-dim)}
+.rest-circle{width:86px;height:86px;margin:0 auto 10px;position:relative}
+.rest-circle svg{transform:rotate(-90deg)}
+.rest-circle .track{fill:none;stroke:var(--faint);stroke-width:5}
+.rest-circle .prog{fill:none;stroke:var(--green);stroke-width:5;stroke-linecap:round;transition:stroke-dashoffset 0.5s linear}
+.rest-circle .prog.low{stroke:var(--red)}
+.rest-time-display{position:absolute;top:50%;left:50%;transform:translate(-50%,-50%);font-family:var(--mono);font-size:20px;font-weight:500}
+.rest-controls{display:flex;gap:5px}
+.rest-ctrl-btn{flex:1;padding:6px;background:var(--surface2);border:1px solid var(--border);border-radius:6px;color:var(--text);font-family:var(--mono);font-size:10px;cursor:pointer;transition:all 0.15s;text-align:center}
+.hold-modal{position:fixed;inset:0;background:rgba(0,0,0,0.75);z-index:200;display:none;align-items:center;justify-content:center}
+.hold-modal.visible{display:flex}
+.hold-modal-inner{background:var(--surface);border:1px solid var(--border2);border-radius:var(--radius);padding:26px 20px;width:290px;text-align:center}
+.hold-ex-name{font-size:17px;font-weight:600;margin-bottom:4px}
+.hold-ex-sub{font-size:12px;color:var(--muted);font-family:var(--mono);margin-bottom:18px}
+.hold-ring{width:140px;height:140px;margin:0 auto 14px;position:relative}
+.hold-ring svg{transform:rotate(-90deg);width:140px;height:140px}
+.hold-ring .htrack{fill:none;stroke:var(--faint);stroke-width:7}
+.hold-ring .hprog{fill:none;stroke:var(--amber);stroke-width:7;stroke-linecap:round;transition:stroke-dashoffset 0.1s linear}
+.hold-ring .hprog.done{stroke:var(--green)}
+.hold-time{position:absolute;top:50%;left:50%;transform:translate(-50%,-50%);font-family:var(--mono);font-size:38px;font-weight:500}
+.hold-status{font-size:13px;color:var(--muted);margin-bottom:16px;font-family:var(--mono)}
+.hold-btns{display:flex;gap:8px;justify-content:center}
+.hold-btn{padding:8px 18px;border-radius:var(--radius-sm);font-family:var(--sans);font-size:13px;cursor:pointer;border:1px solid transparent;transition:all 0.15s}
+.hold-btn.primary{background:var(--amber);color:#000;font-weight:500}.hold-btn.primary:hover{opacity:0.85}
+.hold-btn.secondary{background:transparent;border-color:var(--border2);color:var(--muted)}.hold-btn.secondary:hover{color:var(--text)}
+.info-modal{position:fixed;inset:0;background:rgba(0,0,0,0.75);z-index:200;display:none;align-items:flex-start;justify-content:center;padding:32px 12px;overflow-y:auto}
+.info-modal.visible{display:flex}
+.info-modal-inner{background:var(--surface);border:1px solid var(--border2);border-radius:var(--radius);width:450px;max-width:100%;overflow:hidden}
+.info-modal-header{display:flex;align-items:flex-start;gap:12px;padding:16px 16px 12px;border-bottom:1px solid var(--border)}
+.info-ex-name{font-size:16px;font-weight:600;flex:1}
+.info-muscle-badge{font-size:11px;font-family:var(--mono);padding:3px 9px;border-radius:20px;background:var(--purple);color:#fff;white-space:nowrap;opacity:0.85;display:inline-block;margin-top:4px}
+.close-btn{width:26px;height:26px;background:var(--surface2);border:1px solid var(--border);border-radius:6px;color:var(--muted);cursor:pointer;font-size:14px;display:flex;align-items:center;justify-content:center;flex-shrink:0;transition:all 0.15s}
+.close-btn:hover{color:var(--text)}
+.info-modal-body{padding:14px 16px 18px}
+.info-desc{font-size:13px;color:var(--muted);line-height:1.7;margin-bottom:12px}
+.info-steps-label{font-size:10px;font-family:var(--mono);color:var(--muted);letter-spacing:1px;text-transform:uppercase;margin-bottom:8px}
+.info-steps{list-style:none}
+.info-steps li{display:flex;gap:10px;font-size:13px;margin-bottom:7px;line-height:1.5}
+.info-steps li .step-num{width:18px;height:18px;background:var(--faint);border-radius:50%;font-size:10px;font-family:var(--mono);display:flex;align-items:center;justify-content:center;flex-shrink:0;margin-top:2px;color:var(--muted)}
+.info-tips{margin-top:10px;padding:10px;background:var(--blue-dim);border:1px solid #1e3f6a;border-radius:var(--radius-sm);font-size:12px;color:var(--blue);line-height:1.6}
+.info-tips strong{color:#7bc4f7}
+.info-video-link{display:inline-flex;align-items:center;gap:6px;margin-top:10px;padding:6px 12px;background:var(--red-dim);border:1px solid #5a2020;border-radius:var(--radius-sm);color:#f87171;font-size:11px;font-family:var(--mono);text-decoration:none;transition:all 0.15s}
+.info-video-link:hover{background:var(--red);color:#fff;border-color:var(--red)}
+.info-video-link svg{width:13px;height:13px}
+.modal-overlay{position:fixed;inset:0;background:rgba(0,0,0,0.75);z-index:300;display:none;align-items:flex-start;justify-content:center;padding:36px 12px;overflow-y:auto}
+.modal-overlay.visible{display:flex}
+.modal-box{background:var(--surface);border:1px solid var(--border2);border-radius:var(--radius);width:490px;max-width:100%;overflow:hidden}
+.modal-header{display:flex;align-items:center;justify-content:space-between;padding:16px 18px 12px;border-bottom:1px solid var(--border)}
+.modal-title{font-size:15px;font-weight:600}
+.modal-body{padding:18px}
+.tab-row{display:flex;gap:6px;margin-bottom:18px}
+.tab-btn{flex:1;padding:8px;background:transparent;border:1px solid var(--border);border-radius:var(--radius-sm);color:var(--muted);font-family:var(--sans);font-size:13px;cursor:pointer;transition:all 0.15s;text-align:center}
+.tab-btn.active{background:var(--blue-dim);border-color:var(--blue);color:var(--blue)}
+.form-group{margin-bottom:14px}
+.form-label{font-size:11px;font-family:var(--mono);color:var(--muted);margin-bottom:5px;display:block}
+.form-input{width:100%;background:var(--surface2);border:1px solid var(--border);border-radius:var(--radius-sm);padding:9px 11px;color:var(--text);font-family:var(--sans);font-size:13px;transition:border-color 0.15s}
+.form-input:focus{outline:none;border-color:var(--border2)}
+.form-textarea{width:100%;background:var(--surface2);border:1px solid var(--border);border-radius:var(--radius-sm);padding:9px 11px;color:var(--text);font-family:var(--sans);font-size:13px;resize:vertical;min-height:130px;transition:border-color 0.15s;line-height:1.6}
+.form-textarea:focus{outline:none;border-color:var(--border2)}
+.file-drop{width:100%;background:var(--surface2);border:1px dashed var(--border2);border-radius:var(--radius-sm);padding:22px;text-align:center;cursor:pointer;transition:all 0.15s}
+.file-drop:hover,.file-drop.dragover{border-color:var(--blue);background:var(--blue-dim)}
+.file-drop-icon{font-size:22px;margin-bottom:7px}
+.file-drop-text{font-size:13px;color:var(--muted)}
+.file-drop-text strong{color:var(--blue)}
+.file-name{font-size:11px;font-family:var(--mono);color:var(--green);margin-top:6px}
+#file-input{display:none}
+.api-key-row{display:flex;gap:8px;align-items:flex-end}
+.api-key-row .form-input{flex:1;font-family:var(--mono);font-size:11px}
+.save-key-btn{padding:9px 12px;background:var(--green-dim);border:1px solid var(--green-mid);border-radius:var(--radius-sm);color:var(--green);font-size:11px;font-family:var(--mono);cursor:pointer;white-space:nowrap;transition:all 0.15s;flex-shrink:0}
+.save-key-btn:hover{background:var(--green);color:#000}
+.ai-status{font-size:12px;font-family:var(--mono);padding:9px 11px;border-radius:var(--radius-sm);margin-top:10px;display:none}
+.ai-status.loading{display:block;background:var(--blue-dim);border:1px solid #1e3f6a;color:var(--blue)}
+.ai-status.error{display:block;background:var(--red-dim);border:1px solid #5a2020;color:#f87171}
+.ai-status.success{display:block;background:var(--green-dim);border:1px solid var(--green-mid);color:var(--green)}
+.modal-footer{padding:12px 18px;border-top:1px solid var(--border);display:flex;gap:8px;justify-content:flex-end}
+.btn{padding:8px 18px;border-radius:var(--radius-sm);font-family:var(--sans);font-size:13px;cursor:pointer;border:1px solid transparent;transition:all 0.15s}
+.btn-primary{background:var(--green);color:#000;font-weight:500}.btn-primary:hover{opacity:0.85}.btn-primary:disabled{opacity:0.4;cursor:not-allowed}
+.btn-secondary{background:transparent;border-color:var(--border2);color:var(--muted)}.btn-secondary:hover{color:var(--text)}
+.setting-row{display:flex;align-items:center;justify-content:space-between;padding:12px 0;border-bottom:1px solid var(--border)}
+.setting-row:last-child{border-bottom:none}
+.setting-label{font-size:13px}.setting-sub{font-size:11px;font-family:var(--mono);color:var(--muted);margin-top:2px}
+.danger-btn{padding:7px 12px;background:var(--red-dim);border:1px solid #5a2020;border-radius:var(--radius-sm);color:#f87171;font-size:11px;cursor:pointer;transition:all 0.15s}
+.danger-btn:hover{background:var(--red);color:#fff;border-color:var(--red)}
+@media(max-width:700px){
+  #view-tracker .app{grid-template-columns:1fr}
+  .sidebar{position:static;height:auto;max-height:42vh}
+  .main{padding:14px 12px calc(14px + var(--safe-bottom))}
+  .rest-timer{bottom:calc(12px + var(--safe-bottom));right:8px;left:8px;width:auto}
+  .hold-modal-inner{width:92vw;padding:20px 16px}
+  .info-modal{padding:14px 8px}.info-modal-inner{width:100%}
+  .modal-overlay{padding:16px 8px}.modal-box{width:100%}
+}
+</style>
+</head>
+<body>
+
+<div id="view-projects" class="view active">
+  <div class="projects-header">
+    <div class="projects-logo">
+      <div class="logo-icon">
+        <svg viewBox="0 0 24 24" fill="none" stroke="#000" stroke-width="2.5" stroke-linecap="round">
+          <path d="M6 4v6a6 6 0 0012 0V4"/><line x1="4" y1="20" x2="20" y2="20"/>
+        </svg>
+      </div>
+      <div class="logo-text"><h1>FitTracker</h1><p>Moje plány</p></div>
+    </div>
+    <button class="settings-btn" onclick="openSettings()">
+      <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 00.33 1.82l.06.06a2 2 0 010 2.83 2 2 0 01-2.83 0l-.06-.06a1.65 1.65 0 00-1.82-.33 1.65 1.65 0 00-1 1.51V21a2 2 0 01-4 0v-.09A1.65 1.65 0 009 19.4a1.65 1.65 0 00-1.82.33l-.06.06a2 2 0 01-2.83-2.83l.06-.06A1.65 1.65 0 004.68 15a1.65 1.65 0 00-1.51-1H3a2 2 0 010-4h.09A1.65 1.65 0 004.6 9a1.65 1.65 0 00-.33-1.82l-.06-.06a2 2 0 012.83-2.83l.06.06A1.65 1.65 0 009 4.68a1.65 1.65 0 001-1.51V3a2 2 0 014 0v.09a1.65 1.65 0 001 1.51 1.65 1.65 0 001.82-.33l.06-.06a2 2 0 012.83 2.83l-.06.06A1.65 1.65 0 0019.4 9a1.65 1.65 0 001.51 1H21a2 2 0 010 4h-.09a1.65 1.65 0 00-1.51 1z"/></svg>
+    </button>
+  </div>
+  <div class="section-label">Moje plány</div>
+  <div id="projects-list"></div>
+  <button class="add-project-btn" onclick="openNewProject()">
+    <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><line x1="12" y1="5" x2="12" y2="19"/><line x1="5" y1="12" x2="19" y2="12"/></svg>
+    Přidat nový plán
+  </button>
+</div>
+
+<div id="view-tracker" class="view">
+  <div class="app">
+    <aside class="sidebar">
+      <div class="sidebar-top">
+        <button class="back-btn" onclick="goBack()">&#8592;</button>
+        <span class="sidebar-proj-name" id="sidebar-proj-name"></span>
+      </div>
+      <div>
+        <div class="nav-label">Celkový pokrok</div>
+        <div class="prog-label"><span id="total-weeks-done">0 / 0 týdnů</span><span id="total-pct">0%</span></div>
+        <div class="prog-track"><div class="prog-fill" id="total-fill" style="width:0%"></div></div>
+      </div>
+      <div style="flex:1;overflow-y:auto;min-height:0">
+        <div class="nav-label" style="margin-bottom:8px">Týdny</div>
+        <div id="week-nav"></div>
+      </div>
+      <div>
+        <div class="nav-label">Tento týden</div>
+        <div class="stats-grid">
+          <div class="stat-box"><div class="val" id="stat-days">0/0</div><div class="lbl">Dny</div></div>
+          <div class="stat-box"><div class="val" id="stat-ex">0%</div><div class="lbl">Cviky</div></div>
+        </div>
+      </div>
+    </aside>
+    <main class="main">
+      <div class="main-header">
+        <div class="phase-title" id="phase-title"></div>
+        <div class="phase-sub" id="phase-sub"></div>
+        <div style="margin-top:8px">
+          <div class="prog-label" style="font-size:11px"><span>Pokrok týdne</span><span id="prog-pct">0%</span></div>
+          <div class="prog-track"><div class="prog-fill" id="prog-fill" style="width:0%"></div></div>
+        </div>
+      </div>
+      <div class="days-grid" id="days-container"></div>
+      <div class="extras-section" id="extras-container"></div>
+    </main>
+  </div>
+</div>
+
+<div class="rest-timer" id="rest-timer">
+  <div class="rest-timer-label">Odpočinek</div>
+  <div class="rest-presets">
+    <button class="rest-preset" onclick="setRestDuration(60)">60s</button>
+    <button class="rest-preset active" onclick="setRestDuration(90)">90s</button>
+    <button class="rest-preset" onclick="setRestDuration(120)">2m</button>
+    <button class="rest-preset" onclick="setRestDuration(180)">3m</button>
+  </div>
+  <div class="rest-circle">
+    <svg viewBox="0 0 86 86" width="86" height="86">
+      <circle class="track" cx="43" cy="43" r="36"/>
+      <circle class="prog" id="rest-arc" cx="43" cy="43" r="36" stroke-dasharray="226.19" stroke-dashoffset="0"/>
+    </svg>
+    <div class="rest-time-display" id="rest-display">1:30</div>
+  </div>
+  <div class="rest-controls">
+    <button class="rest-ctrl-btn" onclick="toggleRest()" id="rest-play-btn">&#9654; Start</button>
+    <button class="rest-ctrl-btn" onclick="resetRest()">&#8635;</button>
+    <button class="rest-ctrl-btn" onclick="closeRest()">&#10005;</button>
+  </div>
+</div>
+
+<div class="hold-modal" id="hold-modal">
+  <div class="hold-modal-inner">
+    <div class="hold-ex-name" id="hold-ex-name">Plank</div>
+    <div class="hold-ex-sub" id="hold-ex-sub"></div>
+    <div class="hold-ring">
+      <svg viewBox="0 0 140 140">
+        <circle class="htrack" cx="70" cy="70" r="59"/>
+        <circle class="hprog" id="hold-arc" cx="70" cy="70" r="59" stroke-dasharray="370.71" stroke-dashoffset="0"/>
+      </svg>
+      <div class="hold-time" id="hold-time">30</div>
+    </div>
+    <div class="hold-status" id="hold-status">Stiskni start a drž pozici</div>
+    <div class="hold-btns">
+      <button class="hold-btn primary" id="hold-play-btn" onclick="toggleHold()">&#9654; Start</button>
+      <button class="hold-btn secondary" onclick="closeHold()">Zavřít</button>
+    </div>
+  </div>
+</div>
+
+<div class="info-modal" id="info-modal" onclick="closeInfo(event)">
+  <div class="info-modal-inner" onclick="event.stopPropagation()">
+    <div class="info-modal-header">
+      <div><div class="info-ex-name" id="info-name"></div><span class="info-muscle-badge" id="info-muscle"></span></div>
+      <button class="close-btn" onclick="closeInfo()">&#10005;</button>
+    </div>
+    <div class="info-modal-body">
+      <p class="info-desc" id="info-desc"></p>
+      <div class="info-steps-label">Jak na to</div>
+      <ul class="info-steps" id="info-steps"></ul>
+      <div class="info-tips" id="info-tips"></div>
+      <a class="info-video-link" id="info-video" href="#" target="_blank" rel="noopener">
+        <svg viewBox="0 0 24 24" fill="currentColor"><path d="M19.59 7s-.18-1.26-.74-1.81c-.71-.74-1.5-.74-1.86-.79C14.7 4.29 12 4.29 12 4.29s-2.7 0-5 .11c-.37.05-1.16.05-1.87.79C4.59 5.74 4.41 7 4.41 7S4.24 8.47 4.24 9.94v1.38c0 1.46.17 2.93.17 2.93s.18 1.26.74 1.82c.71.74 1.64.71 2.06.79C8.47 16.94 12 17 12 17s2.7 0 5-.11c.37-.05 1.15-.06 1.86-.79.56-.56.74-1.82.74-1.82s.17-1.47.17-2.93V9.94C19.76 8.47 19.59 7 19.59 7zm-11 5.96V8.78l5.03 2.59-5.03 2.59z"/></svg>
+        Ukázka na YouTube
+      </a>
+    </div>
+  </div>
+</div>
+
+<div class="modal-overlay" id="modal-new-project" onclick="closeNewProject(event)">
+  <div class="modal-box" onclick="event.stopPropagation()">
+    <div class="modal-header">
+      <span class="modal-title">Nový cvičební plán</span>
+      <button class="close-btn" onclick="closeNewProject()">&#10005;</button>
+    </div>
+    <div class="modal-body">
+      <div class="form-group">
+        <label class="form-label">Název plánu</label>
+        <input class="form-input" id="proj-name-input" placeholder="např. Silový plán 2025" maxlength="60">
+      </div>
+      <div class="form-group">
+        <label class="form-label">Ikona</label>
+        <div style="display:flex;gap:8px;flex-wrap:wrap" id="emoji-picker">
+          <span style="font-size:22px;cursor:pointer;padding:4px;border-radius:6px;border:1px solid var(--green-mid)" onclick="selectEmoji(this)">&#128170;</span>
+          <span style="font-size:22px;cursor:pointer;padding:4px;border-radius:6px;border:1px solid transparent" onclick="selectEmoji(this)">&#127947;</span>
+          <span style="font-size:22px;cursor:pointer;padding:4px;border-radius:6px;border:1px solid transparent" onclick="selectEmoji(this)">&#127939;</span>
+          <span style="font-size:22px;cursor:pointer;padding:4px;border-radius:6px;border:1px solid transparent" onclick="selectEmoji(this)">&#128692;</span>
+          <span style="font-size:22px;cursor:pointer;padding:4px;border-radius:6px;border:1px solid transparent" onclick="selectEmoji(this)">&#129496;</span>
+          <span style="font-size:22px;cursor:pointer;padding:4px;border-radius:6px;border:1px solid transparent" onclick="selectEmoji(this)">&#9889;</span>
+          <span style="font-size:22px;cursor:pointer;padding:4px;border-radius:6px;border:1px solid transparent" onclick="selectEmoji(this)">&#128293;</span>
+          <span style="font-size:22px;cursor:pointer;padding:4px;border-radius:6px;border:1px solid transparent" onclick="selectEmoji(this)">&#127919;</span>
+        </div>
+      </div>
+      <div class="form-group">
+        <label class="form-label">Počet týdnů</label>
+        <input class="form-input" id="proj-weeks-input" type="number" min="1" max="52" value="16" style="width:90px">
+      </div>
+      <div class="tab-row">
+        <button class="tab-btn active" id="tab-upload" onclick="switchTab('upload')">&#128196; Nahrát .docx</button>
+        <button class="tab-btn" id="tab-manual" onclick="switchTab('manual')">&#9999;&#65039; Zadat ručně</button>
+      </div>
+      <div id="tab-content-upload">
+        <div class="form-group">
+          <label class="form-label">API klíč (Anthropic)</label>
+          <div class="api-key-row">
+            <input class="form-input" id="api-key-input" type="password" placeholder="sk-ant-...">
+            <button class="save-key-btn" onclick="saveApiKey()">Uložit</button>
+          </div>
+          <div style="font-size:11px;color:var(--muted);margin-top:4px;font-family:var(--mono)">Získej klíč na console.anthropic.com</div>
+        </div>
+        <div class="form-group">
+          <label class="form-label">Cvičební plán (.docx)</label>
+          <div class="file-drop" id="file-drop" onclick="document.getElementById('file-input').click()" ondragover="handleDragOver(event)" ondrop="handleDrop(event)" ondragleave="this.classList.remove('dragover')">
+            <div class="file-drop-icon">&#128196;</div>
+            <div class="file-drop-text">Klikni nebo přetáhni <strong>.docx soubor</strong></div>
+            <div class="file-name" id="file-name-display"></div>
+          </div>
+          <input type="file" id="file-input" accept=".docx" onchange="handleFileSelect(event)">
+        </div>
+        <div class="ai-status" id="ai-status"></div>
+      </div>
+      <div id="tab-content-manual" style="display:none">
+        <div class="form-group">
+          <label class="form-label">Popis plánu – AI ho zparsuje</label>
+          <textarea class="form-textarea" id="manual-text" placeholder="Napiš nebo vlož svůj cvičební plán jako text. Například:&#10;&#10;Den A - Celé tělo&#10;- Dřep 3x12&#10;- Bench press 3x10&#10;&#10;Den B - Horní část&#10;..."></textarea>
+        </div>
+        <div class="form-group">
+          <label class="form-label">API klíč (Anthropic)</label>
+          <div class="api-key-row">
+            <input class="form-input" id="api-key-input-2" type="password" placeholder="sk-ant-...">
+            <button class="save-key-btn" onclick="saveApiKey2()">Uložit</button>
+          </div>
+        </div>
+        <div class="ai-status" id="ai-status-2"></div>
+      </div>
+    </div>
+    <div class="modal-footer">
+      <button class="btn btn-secondary" onclick="closeNewProject()">Zrušit</button>
+      <button class="btn btn-primary" id="create-proj-btn" onclick="createProject()" disabled>Vytvořit plán</button>
+    </div>
+  </div>
+</div>
+
+<div class="modal-overlay" id="modal-settings" onclick="closeSettings(event)">
+  <div class="modal-box" onclick="event.stopPropagation()" style="max-width:400px">
+    <div class="modal-header">
+      <span class="modal-title">Nastavení</span>
+      <button class="close-btn" onclick="closeSettings()">&#10005;</button>
+    </div>
+    <div class="modal-body">
+      <div class="setting-row">
+        <div><div class="setting-label">API klíč</div><div class="setting-sub" id="api-key-status">Není uložen</div></div>
+        <button class="danger-btn" onclick="clearApiKey()">Smazat</button>
+      </div>
+      <div class="setting-row">
+        <div><div class="setting-label">Smazat všechna data</div><div class="setting-sub">Odstraní všechny plány a pokrok</div></div>
+        <button class="danger-btn" onclick="clearAllData()">Smazat vše</button>
+      </div>
+    </div>
+    <div class="modal-footer"><button class="btn btn-secondary" onclick="closeSettings()">Zavřít</button></div>
+  </div>
+</div>
+
+<script>
+const EX_INFO = {
+  "Dřep s vlastní vahou":{muscle:"Kvadricepsy, hýždě",desc:"Základní cvik pro rozvoj svalů dolní části těla.",steps:["Postav se na šířku ramen, špičky mírně ven.","Pomalu se sniž jako by ses chtěl posadit.","Kolena tlač ven – nepovolují dovnitř.","Záda rovná, hrudník vzpřímený.","Stoupni zpět do stoje."],tips:"Pata zůstává celou dobu na zemi.",video:"https://www.youtube.com/results?search_query=dřep+technika"},
+  "Bench press":{muscle:"Hrudník, triceps, ramena",desc:"Základní tlakový cvik pro horní část těla.",steps:["Lehni si na lavičku, chodidla pevně na zemi.","Uchop činku na šířku ramen.","Pomalu spusť osu na hrudník – lokte pod 45°.","Zatlač osu od hrudníku nahoru.","V horní poloze nepropínej lokty úplně."],tips:"Lopatky stáhni k sobě a drž přitisknuté k lavičce.",video:"https://www.youtube.com/results?search_query=bench+press+technika"},
+  "Bench press / kliky na vyvýšení":{muscle:"Hrudník, triceps",desc:"Kliky na vyvýšené podložce napodobují bench press.",steps:["Polož ruce na vyvýšenou plochu.","Tělo v přímé linii od hlavy po paty.","Pokrč lokty a sniž hrudník k podložce.","Zpět do výchozí polohy."],tips:"Čím výš podložka, tím snazší cvik.",video:"https://www.youtube.com/results?search_query=kliky+na+vyvýšení"},
+  "Přítahy TRX nebo posilovací gumy":{muscle:"Záda, biceps",desc:"Tahový cvik pro záda – alternativa k přítahům na hrazdě.",steps:["Uchop popruhy TRX, tělo natažené šikmo.","Přitáhni hrudník k rukám, lopatky k sobě.","Lokty podél těla.","Kontrolovaně vrať."],tips:"Čím více je tělo nakloněno, tím je cvik těžší.",video:"https://www.youtube.com/results?search_query=TRX+přítahy"},
+  "Rumunský mrtvý tah":{muscle:"Hamstringy, hýždě, záda",desc:"Vynikající cvik pro zadní řetězec těla.",steps:["Postav se s činkou před stehny.","Mírně pokrč kolena a drž je v poloze.","Předkloň trup (rovná záda!).","Cíti protažení v hamstrinzích.","Propni kyčle a vrať se do stoje."],tips:"Záda rovná po celou dobu. Pohyb z kyčlí, ne z kolen.",video:"https://www.youtube.com/results?search_query=rumunský+mrtvý+tah+technika"},
+  "Plank":{muscle:"Střed těla (core)",desc:"Statický cvik pro posílení středu těla.",steps:["Opři se o předloktí a špičky.","Tělo tvoří přímou linii.","Stáhni břicho a hýždě.","Drž polohu po celou dobu sady."],tips:"Dívej se do podlahy. Hlava je prodloužením páteře.",video:"https://www.youtube.com/results?search_query=plank+správná+technika",isHold:true,holdSeconds:35},
+  "Leg press":{muscle:"Kvadricepsy, hýždě",desc:"Strojový cvik pro dolní části těla.",steps:["Sedni do přístroje, chodidla na plošinu.","Uvolni zarážky.","Pokrč kolena do pravého úhlu.","Vytlač plošinu zpět."],tips:"Výše chodidla = více hýždě, níže = více kvadricepsy.",video:"https://www.youtube.com/results?search_query=leg+press+technika"},
+  "Tlak nad hlavu s jednoručkami":{muscle:"Ramena, triceps",desc:"Tlakový cvik pro deltový sval a triceps.",steps:["Jednoručky v úrovni ramen, dlaně vpřed.","Zatlač jednoručky nad hlavu.","Kontrolovaně spusť zpět.","Záda rovná."],tips:"Nestrkaj hlavu dopředu v horní poloze.",video:"https://www.youtube.com/results?search_query=overhead+press+jednoručky"},
+  "Stahování kladky":{muscle:"Záda (lat), biceps",desc:"Strojový tahový cvik pro záda.",steps:["Sedni, stehna pod opěrkou.","Uchop hrazdu na šířku ramen.","Tahem stáhni hrazdu k hrudníku.","Kontrolovaně vrať hrazdu nahoru."],tips:"Nepředkloň se příliš dozadu.",video:"https://www.youtube.com/results?search_query=stahování+kladky+technika"},
+  "Hip thrust":{muscle:"Hýždě, hamstringy",desc:"Nejefektivnější cvik pro hýžďové svaly.",steps:["Opři záda o lavičku, závaží na bocích.","Chodidla na šířku ramen.","Zatlač boky nahoru – stehna rovnoběžně se zemí.","Stáhni hýždě, drž 1 s.","Kontrolovaně spusť."],tips:"Brada ke hrudi, abysi nevytahoval krční páteř.",video:"https://www.youtube.com/results?search_query=hip+thrust+technika"},
+  "Farmer walk":{muscle:"Uchopová síla, trapézy, core",desc:"Funkční cvik pro rozvoj síly celého těla.",steps:["Zvedni závaží z podlahy.","Stůj vzpřímeně, ramena vzad.","Chůze na předepsanou vzdálenost.","Záda rovná, core aktivní."],tips:"Neotáčej se s trhnutím.",video:"https://www.youtube.com/results?search_query=farmer+walk+cvik"},
+  "Výpady vzad":{muscle:"Kvadricepsy, hýždě",desc:"Unilaterální cvik pro nohy.",steps:["Stůj vzpřímeně, ruce na bocích.","Velký krok dozadu.","Pokles – přední koleno nad patou.","Odtlač se a vrať do stoje."],tips:"Přední koleno nepřesahuje špičku.",video:"https://www.youtube.com/results?search_query=výpady+vzad+technika"},
+  "Kliky":{muscle:"Hrudník, triceps, ramena",desc:"Klasický cvik s vlastní vahou.",steps:["Ruce na šířku ramen.","Tělo v přímé linii.","Sniž hrudník k zemi.","Odtlač se zpět."],tips:"Lokty pod úhlem 45° k tělu.",video:"https://www.youtube.com/results?search_query=kliky+technika"},
+  "Veslování":{muscle:"Záda, biceps, ramena",desc:"Tahový cvik pro záda.",steps:["Opři se o lavičku, záda rovná.","Přitáhni jednoručku k boku – loket vysoko.","Lopatku stáhni k páteři.","Kontrolovaně spusť."],tips:"Pohyb zahajuj lopatkou, ne paží.",video:"https://www.youtube.com/results?search_query=veslování+jednoručkou+technika"},
+  "Glute bridge":{muscle:"Hýždě, hamstringy",desc:"Základní aktivační cvik pro hýžďové svaly.",steps:["Lehni na záda, chodidla na zemi.","Stáhni hýždě a zvedni boky.","Ramena, boky a kolena v přímce.","Drž 1–2 s, pak spusť."],tips:"Nevytlačuj boky příliš vysoko.",video:"https://www.youtube.com/results?search_query=glute+bridge+technika"},
+  "Dead bug":{muscle:"Hluboké svaly břicha (core)",desc:"Bezpečný cvik pro hluboký stabilizační systém.",steps:["Lehni na záda, paže ke stropu, kolena nad boky.","Přitlač záda k zemi.","Spusť pravou paži a levou nohu.","Vrať a zopakuj na druhou stranu."],tips:"Záda přitisknuta k zemi po celou dobu.",video:"https://www.youtube.com/results?search_query=dead+bug+cvik"},
+  "Přítahy na hrazdě nebo kladce":{muscle:"Záda (lat), biceps",desc:"Král tahových cviků pro záda.",steps:["Uchop hrazdu na šířku ramen nebo širší.","Začni tahem lopatek dolů.","Přitáhni hrudník k hrazdě.","Kontrolovaně zpět do visu."],tips:"Zahajuj stažením lopatek, ne paží.",video:"https://www.youtube.com/results?search_query=přítahy+na+hrazdě+technika"},
+  "Ramena push press":{muscle:"Ramena, triceps, core",desc:"Dynamická varianta tlaku nad hlavu.",steps:["Závaží v úrovni ramen.","Mírně pokrč kolena a prudce propni nahoru.","Dokončit pohyb silou paží.","Kontrolovaně vrať."],tips:"Impuls z nohou je malý – není to dřep.",video:"https://www.youtube.com/results?search_query=push+press+technika"},
+  "Triceps dips":{muscle:"Triceps, hrudník",desc:"Cvik s vlastní vahou pro triceps.",steps:["Ruce za tělo na lavičce, nohy napnuté.","Pokrč lokty a sniž tělo.","Lokty jdou rovně dozadu.","Vrať nahoru silou tricepsu."],tips:"Čím jsou nohy dál, tím je cvik těžší.",video:"https://www.youtube.com/results?search_query=triceps+dips+lavička"},
+  "Biceps zdvih":{muscle:"Biceps",desc:"Izolovaný cvik pro biceps.",steps:["Stůj vzpřímeně, jednoručky u těla.","Pokrč lokty a zdvihni závaží.","Krátce drž v horní poloze.","Kontrolovaně spusť."],tips:"Loket pevně u těla. Pohyb jen v lokti.",video:"https://www.youtube.com/results?search_query=biceps+curl+technika"},
+  "Mrtvý tah":{muscle:"Celý zadní řetězec",desc:"Jeden z nejsilnějších cviků vůbec.",steps:["Chodidla na šířku boků, osa nad špičkami.","Dřepni k ose, záda rovná, hrudník vytažený.","Tahem chodidel do země zvedni osu.","Propni kyčle a kolena zároveň.","Spusť zpět na zem."],tips:"Záda nikdy ohnutá. Neutrální postavení = bezpečnost.",video:"https://www.youtube.com/results?search_query=mrtvý+tah+technika"},
+  "Dřep":{muscle:"Kvadricepsy, hýždě, celé tělo",desc:"Král cviků. Základ silového tréninku.",steps:["Osa na trapézech, úchop širší než ramena.","Chodidla na šířku ramen, špičky ven.","Sniž tělo – kolena sledují špičky.","Stehna rovnoběžně nebo níže.","Odtlač se nahoru."],tips:"Hrudník vzpřímený, záda neutrální.",video:"https://www.youtube.com/results?search_query=dřep+s+osou+technika"},
+  "Výpady":{muscle:"Kvadricepsy, hýždě",desc:"Unilaterální cvik pro nohy.",steps:["Velký krok vpřed.","Sniž zadní koleno k zemi.","Přední koleno max. nad patou.","Odtlač se do stoje."],tips:"Zahajuj pohyb z kyčle, ne z kolena.",video:"https://www.youtube.com/results?search_query=výpady+technika"},
+  "Lýtka":{muscle:"Lýtkové svaly",desc:"Izolovaný cvik pro lýtkové svaly.",steps:["Stůj na hraně schůdku.","Zdvihni se na špičky – plný rozsah.","V horní poloze drž 1 s.","Spusť patu dolů."],tips:"Pomalé tempo = lepší procítění svalu.",video:"https://www.youtube.com/results?search_query=lýtka+cvik+technika"},
+  "Incline bench":{muscle:"Horní hrudník, ramena",desc:"Bench press na šikmé lavičce.",steps:["Nastav lavičku na 30–45°.","Uchop osu na šířku ramen.","Spusť na horní hrudník.","Vytlač osu nahoru."],tips:"Vyšší sklon = více ramena, méně hrudník.",video:"https://www.youtube.com/results?search_query=incline+bench+press+technika"},
+  "Lateral raises":{muscle:"Boční část deltového svalu",desc:"Izolovaný cvik pro šíři ramen.",steps:["Stůj vzpřímeně, jednoručky po bocích.","Zdvihni paže do strany do výšky ramen.","Dlaně směřují dolů.","Kontrolovaně spusť."],tips:"Malý palec mírně dolů = lepší aktivace deltu.",video:"https://www.youtube.com/results?search_query=lateral+raises+technika"},
+  "Triceps":{muscle:"Triceps",desc:"Izolovaný cvik pro triceps.",steps:["Stůj u kladky, uchopi provaz.","Propínej lokty dolů.","Lokte zůstávají u těla.","Kontrolovaně vrať."],tips:"Loket je pevný bod – pohyb jen z předloktí.",video:"https://www.youtube.com/results?search_query=triceps+kladka+technika"},
+  "Biceps":{muscle:"Biceps",desc:"Izolovaný cvik pro biceps.",steps:["Stoj nebo sed, jednoručky u těla.","Flexí lokte zdvihni závaží.","Kontrolovaně spusť."],tips:"Nesupinuj příliš v horní poloze.",video:"https://www.youtube.com/results?search_query=biceps+curl+technika"},
+  "Zadní dřep":{muscle:"Kvadricepsy, hýždě, hamstringy",desc:"Dřep s osou na zádech.",steps:["Osa na trapézech, nohy na šířku ramen.","Pokrč kolena a sniž boky.","Záda rovná, hrudník vzpřímený.","Propni nohy do stoje."],tips:"Váha rovnoměrně přes celé chodidlo.",video:"https://www.youtube.com/results?search_query=zadní+dřep+technika"},
+  "Hamstringy":{muscle:"Hamstringy",desc:"Izolovaný cvik pro hamstringy.",steps:["Lehni do přístroje, kotníky pod váleček.","Pokrč kolena a přitáhni váleček.","Krátce drž.","Kontrolovaně vrať."],tips:"Boky netlačí do lavičky – jen nohy pracují.",video:"https://www.youtube.com/results?search_query=leg+curl+hamstringy"}
+};
+
+function loadProjects(){return JSON.parse(localStorage.getItem('ft_projects')||'[]')}
+function saveProjects(p){localStorage.setItem('ft_projects',JSON.stringify(p))}
+function loadState(){return JSON.parse(localStorage.getItem('ft_state3')||'{}')}
+function saveStateAll(s){localStorage.setItem('ft_state3',JSON.stringify(s))}
+function getApiKey(){return localStorage.getItem('ft_apikey')||''}
+function setApiKey(k){localStorage.setItem('ft_apikey',k)}
+
+let projects=loadProjects(),allState=loadState(),currentProjId=null,currentWeekIdx=0,openDays={};
+
+function sk(pid,w,d){return pid+'_w'+w+'_d'+d}
+function ek(pid,w,d,e){return pid+'_w'+w+'_d'+d+'_e'+e}
+function getState(pid){return allState[pid]||{}}
+function setState(pid,st){allState[pid]=st;saveStateAll(allState)}
+
+function weekPct(pid,weeks,wi){
+  const st=getState(pid),week=weeks[wi];
+  let total=0,done=0;
+  week.days.forEach((day,di)=>day.exercises.forEach((_,ei)=>{total++;if(st[ek(pid,wi,di,ei)])done++;}));
+  return total?Math.round(done/total*100):0;
+}
+
+function buildDefaultWeeks(n){
+  const PA=[
+    {title:"Den A",sub:"Celé tělo 1",exercises:[{name:"Dřep s vlastní vahou",sets:"3×12"},{name:"Bench press / kliky na vyvýšení",sets:"3×10"},{name:"Přítahy TRX nebo posilovací gumy",sets:"3×12"},{name:"Rumunský mrtvý tah",sets:"3×10"},{name:"Plank",sets:"3×30–40 s"}]},
+    {title:"Den B",sub:"Celé tělo 2",exercises:[{name:"Leg press",sets:"3×12"},{name:"Tlak nad hlavu s jednoručkami",sets:"3×10"},{name:"Stahování kladky",sets:"3×12"},{name:"Hip thrust",sets:"3×12"},{name:"Farmer walk",sets:"3×40 m"}]},
+    {title:"Den C",sub:"Celé tělo 3",exercises:[{name:"Výpady vzad",sets:"3×10 / nohu"},{name:"Kliky",sets:"3×max"},{name:"Veslování",sets:"3×12"},{name:"Glute bridge",sets:"3×15"},{name:"Dead bug",sets:"3×12"}]}
+  ];
+  const PB=[
+    {title:"Den 1",sub:"Horní část těla",exercises:[{name:"Bench press",sets:"4×8"},{name:"Přítahy na hrazdě nebo kladce",sets:"4×8–10"},{name:"Ramena push press",sets:"3×8"},{name:"Triceps dips",sets:"3×10"},{name:"Biceps zdvih",sets:"3×12"}]},
+    {title:"Den 2",sub:"Dolní část těla",exercises:[{name:"Mrtvý tah",sets:"4×6"},{name:"Dřep",sets:"4×8"},{name:"Výpady",sets:"3×12"},{name:"Lýtka",sets:"3×15"}]},
+    {title:"Den 3",sub:"Horní část 2",exercises:[{name:"Incline bench",sets:"4×8"},{name:"Veslování",sets:"4×10"},{name:"Lateral raises",sets:"3×12"},{name:"Triceps",sets:"3×12"},{name:"Biceps",sets:"3×12"}]},
+    {title:"Den 4",sub:"Dolní část 2",exercises:[{name:"Hip thrust",sets:"4×10"},{name:"Leg press",sets:"3×12"},{name:"Zadní dřep",sets:"3×8"},{name:"Hamstringy",sets:"3×12"}]}
+  ];
+  const PC=[
+    {title:"Den 1",sub:"Horní část – supersety",exercises:[{name:"Bench press",sets:"5×5"},{name:"Přítahy na hrazdě nebo kladce",sets:"4×8"},{name:"Incline bench",sets:"4×8"},{name:"Veslování",sets:"4×10"},{name:"Lateral raises",sets:"3×12"}]},
+    {title:"Den 2",sub:"Dolní část – supersety",exercises:[{name:"Dřep",sets:"5×5"},{name:"Mrtvý tah",sets:"4×4"},{name:"Hip thrust",sets:"4×10"},{name:"Výpady",sets:"3×12"},{name:"Hamstringy",sets:"3×12"}]},
+    {title:"Den 3",sub:"Horní část 2",exercises:[{name:"Ramena push press",sets:"4×8"},{name:"Triceps dips",sets:"4×10"},{name:"Biceps zdvih",sets:"3×12"},{name:"Triceps",sets:"3×12"},{name:"Plank",sets:"3×45 s"}]},
+    {title:"Den 4",sub:"Dolní část 2",exercises:[{name:"Zadní dřep",sets:"4×6"},{name:"Leg press",sets:"3×12"},{name:"Lýtka",sets:"3×15"},{name:"Glute bridge",sets:"3×15"}]}
+  ];
+  const EA=[{title:"Chůze",text:"3–5× týdně, 30–60 min. Ideálně 8 000–12 000 kroků."},{title:"Stres management",text:"10 min protahování denně. 1× týdně sauna nebo dechová cvičení."}];
+  const EB=[{title:"Kardio",text:"2× týdně 30–40 min rychlá chůze. 1× volné aktivní cardio."}];
+  const EC=[{title:"Kardio 3× týdně",text:"1× intervaly 10–12 min. 2× střední intenzita."}];
+  const p1=Math.min(4,Math.round(n*0.25)),p2=Math.min(n-p1,Math.round(n*0.5));
+  const cl=o=>JSON.parse(JSON.stringify(o));
+  return Array.from({length:n},(_,i)=>{
+    const w=i+1;
+    let days,extras,phaseName;
+    if(w<=p1){days=cl(PA);extras=cl(EA);phaseName='Začáteční adaptace';}
+    else if(w<=p1+p2){days=cl(PB);extras=cl(EB);phaseName='Budování síly';}
+    else{days=cl(PC);extras=cl(EC);phaseName='Formování postavy';}
+    return{weekNum:w,phaseName,days,extras};
+  });
+}
+
+function renderProjects(){
+  projects=loadProjects();
+  const list=document.getElementById('projects-list');
+  if(!projects.length){list.innerHTML='<div style="text-align:center;padding:32px 0;color:var(--muted);font-size:14px">Zatím žádné plány.<br>Přidej svůj první plán níže.</div>';return;}
+  list.innerHTML=projects.map(p=>{
+    const tot=p.weeks.length,doneW=p.weeks.filter((_,wi)=>weekPct(p.id,p.weeks,wi)===100).length;
+    const totPct=Math.round(p.weeks.reduce((s,_,wi)=>s+weekPct(p.id,p.weeks,wi),0)/tot);
+    return `<div class="project-card" onclick="openProject('${p.id}')">
+      <div class="project-icon" style="background:var(--surface2)">${p.emoji||'💪'}</div>
+      <div class="project-info">
+        <div class="project-name">${p.name}</div>
+        <div class="project-meta">${tot} týdnů · ${doneW} splněno</div>
+        <div class="project-prog">
+          <div style="display:flex;justify-content:space-between;font-size:10px;font-family:var(--mono);color:var(--muted)"><span>Pokrok</span><span>${totPct}%</span></div>
+          <div class="project-prog-track"><div class="project-prog-fill" style="width:${totPct}%"></div></div>
+        </div>
+      </div>
+      <svg class="project-arrow" width="15" height="15" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5"><polyline points="6,4 10,8 6,12"/></svg>
+    </div>`;
+  }).join('');
+}
+
+function openProject(pid){
+  currentProjId=pid;currentWeekIdx=0;openDays={};
+  const proj=projects.find(p=>p.id===pid);
+  document.getElementById('sidebar-proj-name').textContent=proj.name;
+  document.getElementById('view-projects').classList.remove('active');
+  document.getElementById('view-tracker').classList.add('active');
+  setWeek(0);
+}
+
+function goBack(){
+  document.getElementById('view-tracker').classList.remove('active');
+  document.getElementById('view-projects').classList.add('active');
+  renderProjects();
+}
+
+let selectedEmoji='💪',uploadTab='upload',uploadedFileData=null;
+
+function openNewProject(){
+  uploadedFileData=null;selectedEmoji='💪';
+  document.getElementById('proj-name-input').value='';
+  document.getElementById('proj-weeks-input').value='16';
+  document.getElementById('file-name-display').textContent='';
+  document.getElementById('ai-status').className='ai-status';
+  document.getElementById('ai-status-2').className='ai-status';
+  document.getElementById('manual-text').value='';
+  document.getElementById('create-proj-btn').disabled=true;
+  const k=getApiKey();
+  if(k){document.getElementById('api-key-input').value=k;document.getElementById('api-key-input-2').value=k;}
+  document.querySelectorAll('#emoji-picker span').forEach((s,i)=>s.style.border=i===0?'1px solid var(--green-mid)':'1px solid transparent');
+  switchTab('upload');
+  document.getElementById('modal-new-project').classList.add('visible');
+}
+
+function closeNewProject(e){if(!e||e.target===document.getElementById('modal-new-project'))document.getElementById('modal-new-project').classList.remove('visible');}
+function selectEmoji(el){document.querySelectorAll('#emoji-picker span').forEach(s=>s.style.border='1px solid transparent');el.style.border='1px solid var(--green-mid)';selectedEmoji=el.textContent;}
+function switchTab(t){uploadTab=t;document.getElementById('tab-upload').classList.toggle('active',t==='upload');document.getElementById('tab-manual').classList.toggle('active',t==='manual');document.getElementById('tab-content-upload').style.display=t==='upload'?'':'none';document.getElementById('tab-content-manual').style.display=t==='manual'?'':'none';}
+function saveApiKey(){const k=document.getElementById('api-key-input').value.trim();if(k){setApiKey(k);document.getElementById('api-key-input-2').value=k;showAiStatus('ai-status','success','API klíč uložen ✓');}}
+function saveApiKey2(){const k=document.getElementById('api-key-input-2').value.trim();if(k){setApiKey(k);document.getElementById('api-key-input').value=k;showAiStatus('ai-status-2','success','API klíč uložen ✓');}}
+function showAiStatus(id,type,msg){const el=document.getElementById(id);el.className='ai-status '+type;el.textContent=msg;}
+function checkCreateReady(){const name=document.getElementById('proj-name-input').value.trim();document.getElementById('create-proj-btn').disabled=!name;}
+document.addEventListener('DOMContentLoaded',()=>{document.getElementById('proj-name-input').addEventListener('input',checkCreateReady);document.getElementById('manual-text').addEventListener('input',checkCreateReady);});
+
+function handleFileSelect(e){const f=e.target.files[0];if(f)processFile(f);}
+function handleDragOver(e){e.preventDefault();document.getElementById('file-drop').classList.add('dragover');}
+function handleDrop(e){e.preventDefault();document.getElementById('file-drop').classList.remove('dragover');const f=e.dataTransfer.files[0];if(f&&f.name.endsWith('.docx'))processFile(f);}
+function processFile(file){document.getElementById('file-name-display').textContent='📄 '+file.name;const r=new FileReader();r.onload=e=>{uploadedFileData=e.target.result.split(',')[1];checkCreateReady();};r.readAsDataURL(file);}
+
+async function createProject(){
+  const name=document.getElementById('proj-name-input').value.trim();if(!name)return;
+  const totalWeeks=parseInt(document.getElementById('proj-weeks-input').value)||16;
+  const btn=document.getElementById('create-proj-btn');btn.disabled=true;btn.textContent='Zpracovávám...';
+  let weeks=null;
+  if(uploadTab==='upload'&&uploadedFileData)weeks=await parseDocxWithAI(uploadedFileData,totalWeeks,'ai-status');
+  else if(uploadTab==='manual'){const txt=document.getElementById('manual-text').value.trim();if(txt)weeks=await parseTextWithAI(txt,totalWeeks,'ai-status-2');}
+  if(!weeks)weeks=buildDefaultWeeks(totalWeeks);
+  const proj={id:'proj_'+Date.now(),name,emoji:selectedEmoji,weeks,createdAt:new Date().toISOString()};
+  projects=loadProjects();projects.push(proj);saveProjects(projects);
+  btn.textContent='Vytvořit plán';btn.disabled=false;
+  closeNewProject();renderProjects();
+}
+
+async function parseDocxWithAI(b64,totalWeeks,statusId){
+  const apiKey=getApiKey()||document.getElementById('api-key-input').value.trim();
+  if(!apiKey){showAiStatus(statusId,'error','Chybí API klíč. Zadej ho výše.');return null;}
+  setApiKey(apiKey);
+  showAiStatus(statusId,'loading','⏳ Posílám dokument do Claude AI...');
+  const prompt=`Analyzuj tento cvičební plán a vrať ho jako JSON. Vytvoř ${totalWeeks} týdnů. Pokud plán definuje různé fáze, opakuj příslušné dny pro každý týden v dané fázi. Vrať POUZE validní JSON bez markdown:\n{"weeks":[{"weekNum":1,"phaseName":"Název fáze","days":[{"title":"Den A","sub":"Popis","exercises":[{"name":"Název cviku","sets":"3×12"}]}],"extras":[{"title":"Doplněk","text":"Popis"}]}]}`;
+  try{
+    const res=await fetch('https://api.anthropic.com/v1/messages',{method:'POST',headers:{'Content-Type':'application/json','x-api-key':apiKey,'anthropic-version':'2023-06-01','anthropic-dangerous-direct-browser-access':'true'},body:JSON.stringify({model:'claude-sonnet-4-20250514',max_tokens:8000,messages:[{role:'user',content:[{type:'document',source:{type:'base64',media_type:'application/pdf',data:b64}},{type:'text',text:prompt}]}]})});
+    if(!res.ok){const e=await res.json();showAiStatus(statusId,'error','✕ Chyba API: '+(e.error?.message||res.status));return null;}
+    const data=await res.json();
+    const text=data.content.map(c=>c.text||'').join('').replace(/```json|```/g,'').trim();
+    const parsed=JSON.parse(text);
+    showAiStatus(statusId,'success','✓ Plán zparsován – '+(parsed.weeks?.length||0)+' týdnů');
+    return parsed.weeks||null;
+  }catch(err){showAiStatus(statusId,'error','✕ '+err.message);return null;}
+}
+
+async function parseTextWithAI(text,totalWeeks,statusId){
+  const apiKey=getApiKey()||document.getElementById('api-key-input-2').value.trim();
+  if(!apiKey){showAiStatus(statusId,'error','Chybí API klíč. Zadej ho výše.');return null;}
+  setApiKey(apiKey);
+  showAiStatus(statusId,'loading','⏳ Claude AI zpracovává plán...');
+  const prompt=`Analyzuj tento cvičební plán a vrať ho jako JSON. Vytvoř ${totalWeeks} týdnů. Vrať POUZE validní JSON bez markdown:\n{"weeks":[{"weekNum":1,"phaseName":"Název fáze","days":[{"title":"Den A","sub":"Popis","exercises":[{"name":"Název cviku","sets":"3×12"}]}],"extras":[{"title":"Doplněk","text":"Popis"}]}]}\n\nCvičební plán:\n${text}`;
+  try{
+    const res=await fetch('https://api.anthropic.com/v1/messages',{method:'POST',headers:{'Content-Type':'application/json','x-api-key':apiKey,'anthropic-version':'2023-06-01','anthropic-dangerous-direct-browser-access':'true'},body:JSON.stringify({model:'claude-sonnet-4-20250514',max_tokens:8000,messages:[{role:'user',content:prompt}]})});
+    if(!res.ok){const e=await res.json();showAiStatus(statusId,'error','✕ Chyba API: '+(e.error?.message||res.status));return null;}
+    const data=await res.json();
+    const rawText=data.content.map(c=>c.text||'').join('').replace(/```json|```/g,'').trim();
+    const parsed=JSON.parse(rawText);
+    showAiStatus(statusId,'success','✓ Plán zparsován – '+(parsed.weeks?.length||0)+' týdnů');
+    return parsed.weeks||null;
+  }catch(err){showAiStatus(statusId,'error','✕ '+err.message);return null;}
+}
+
+function openSettings(){const k=getApiKey();document.getElementById('api-key-status').textContent=k?'Uložen: sk-ant-...'+k.slice(-4):'Není uložen';document.getElementById('modal-settings').classList.add('visible');}
+function closeSettings(e){if(!e||e.target===document.getElementById('modal-settings'))document.getElementById('modal-settings').classList.remove('visible');}
+function clearApiKey(){localStorage.removeItem('ft_apikey');document.getElementById('api-key-status').textContent='Není uložen';}
+function clearAllData(){if(confirm('Opravdu smazat všechna data?')){localStorage.removeItem('ft_projects');localStorage.removeItem('ft_state3');localStorage.removeItem('ft_apikey');projects=[];allState={};closeSettings();renderProjects();}}
+
+function setWeek(wi){
+  currentWeekIdx=wi;openDays={};
+  const proj=projects.find(p=>p.id===currentProjId);if(!proj)return;
+  const week=proj.weeks[wi];
+  document.getElementById('phase-title').textContent='Týden '+week.weekNum;
+  document.getElementById('phase-sub').textContent=week.phaseName;
+  renderNav();render();
+}
+
+function renderNav(){
+  const proj=projects.find(p=>p.id===currentProjId);if(!proj)return;
+  const cols={'Začáteční adaptace':'#4fa3e8','Budování síly':'#f5c842','Formování postavy':'#3ddc84'};
+  let lastPhase='';
+  document.getElementById('week-nav').innerHTML=proj.weeks.map((w,wi)=>{
+    const pct=weekPct(currentProjId,proj.weeks,wi),isDone=pct===100,isActive=wi===currentWeekIdx;
+    let hdr='';
+    if(w.phaseName!==lastPhase){lastPhase=w.phaseName;hdr=`<div style="font-size:10px;font-family:var(--mono);color:var(--muted);letter-spacing:1px;text-transform:uppercase;padding:10px 0 5px;border-top:1px solid var(--border);margin-top:${wi===0?'0':'4px'}">${w.phaseName}</div>`;}
+    const col=cols[w.phaseName]||'#3ddc84';
+    return hdr+`<button class="week-nav-btn ${isActive?'active':''}" onclick="setWeek(${wi})"><span class="wn-num" style="color:${isActive||isDone?col:'var(--muted)'}">${isDone?'✓':'T'+w.weekNum}</span><span class="wn-bar-wrap"><span class="wn-bar" style="width:${pct}%;background:${col}"></span></span><span class="wn-pct" style="color:${isDone?col:'var(--muted)'}">${isDone?'✓':pct+'%'}</span></button>`;
+  }).join('');
+}
+
+function toggleDay(wi,di){openDays[wi+'_'+di]=!openDays[wi+'_'+di];render();}
+function toggleDayDone(wi,di,e){
+  e.stopPropagation();
+  const proj=projects.find(p=>p.id===currentProjId),st={...getState(currentProjId)};
+  const k=sk(currentProjId,wi,di);st[k]=!st[k];
+  proj.weeks[wi].days[di].exercises.forEach((_,ei)=>{st[ek(currentProjId,wi,di,ei)]=st[k];});
+  setState(currentProjId,st);renderNav();render();
+}
+function toggleEx(wi,di,ei,e){
+  e.stopPropagation();
+  const proj=projects.find(p=>p.id===currentProjId),st={...getState(currentProjId)};
+  st[ek(currentProjId,wi,di,ei)]=!st[ek(currentProjId,wi,di,ei)];
+  st[sk(currentProjId,wi,di)]=proj.weeks[wi].days[di].exercises.every((_,i)=>st[ek(currentProjId,wi,di,i)]);
+  setState(currentProjId,st);renderNav();render();
+}
+function startDay(wi,di,e){e.stopPropagation();openDays[wi+'_'+di]=true;openRest();render();}
+
+function updateStats(){
+  const proj=projects.find(p=>p.id===currentProjId);if(!proj)return;
+  const week=proj.weeks[currentWeekIdx],st=getState(currentProjId);
+  const doneDays=week.days.filter((_,di)=>st[sk(currentProjId,currentWeekIdx,di)]).length;
+  const pct=weekPct(currentProjId,proj.weeks,currentWeekIdx);
+  document.getElementById('stat-days').textContent=doneDays+'/'+week.days.length;
+  document.getElementById('stat-ex').textContent=pct+'%';
+  document.getElementById('prog-pct').textContent=pct+'%';
+  document.getElementById('prog-fill').style.width=pct+'%';
+  const totW=proj.weeks.length,doneW=proj.weeks.filter((_,wi)=>weekPct(currentProjId,proj.weeks,wi)===100).length;
+  const totPct=Math.round(proj.weeks.reduce((s,_,wi)=>s+weekPct(currentProjId,proj.weeks,wi),0)/totW);
+  document.getElementById('total-weeks-done').textContent=doneW+' / '+totW+' týdnů';
+  document.getElementById('total-pct').textContent=totPct+'%';
+  document.getElementById('total-fill').style.width=totPct+'%';
+}
+
+function render(){
+  const proj=projects.find(p=>p.id===currentProjId);if(!proj)return;
+  const week=proj.weeks[currentWeekIdx],st=getState(currentProjId);
+  document.getElementById('days-container').innerHTML=week.days.map((day,di)=>{
+    const dk=sk(currentProjId,currentWeekIdx,di),isDone=!!st[dk],isOpen=!!openDays[currentWeekIdx+'_'+di];
+    const doneCount=day.exercises.filter((_,ei)=>st[ek(currentProjId,currentWeekIdx,di,ei)]).length;
+    return `<div class="day-card ${isDone?'completed':''}">
+      <div class="day-header" onclick="toggleDay(${currentWeekIdx},${di})">
+        <div class="day-check ${isDone?'done':''}" onclick="toggleDayDone(${currentWeekIdx},${di},event)"></div>
+        <div class="day-info"><div class="day-name">${day.title}</div><div class="day-meta">${day.sub} · ${doneCount}/${day.exercises.length} cviků</div></div>
+        <div class="day-actions">
+          <button class="start-btn" onclick="startDay(${currentWeekIdx},${di},event)">&#9654; Začít</button>
+          <button class="chevron-btn ${isOpen?'open':''}"><svg width="15" height="15" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5"><polyline points="4,6 8,10 12,6"/></svg></button>
+        </div>
+      </div>
+      <div class="exercise-list ${isOpen?'open':''}">
+        ${day.exercises.map((ex,ei)=>{
+          const exDone=!!st[ek(currentProjId,currentWeekIdx,di,ei)],info=EX_INFO[ex.name]||{},isHold=!!info.isHold;
+          const esc=ex.name.replace(/\\/g,'\\\\').replace(/'/g,"\\'");
+          return `<div class="ex-row"><div class="ex-check ${exDone?'checked':''}" onclick="toggleEx(${currentWeekIdx},${di},${ei},event)"></div><span class="ex-name ${exDone?'done':''}">${ex.name}</span>${isHold?'<span class="ex-tag hold">výdrž</span>':''}<span class="ex-sets">${ex.sets}</span>${isHold?`<button class="timer-start-btn" onclick="openHold('${esc}','${ex.sets}')">&#9201;</button>`:''}<button class="info-btn" onclick="openInfo('${esc}')">?</button></div>`;
+        }).join('')}
+      </div>
+    </div>`;
+  }).join('');
+  const extrasEl=document.getElementById('extras-container');
+  extrasEl.innerHTML=week.extras&&week.extras.length?'<div class="extras-label">Doplňkové aktivity</div>'+week.extras.map(e=>`<div class="extra-card"><div class="extra-title">${e.title}</div><div class="extra-text">${e.text}</div></div>`).join(''):'';
+  updateStats();
+}
+
+const CIRCUM=2*Math.PI*36;
+let restDur=90,restRemain=90,restRunning=false,restInterval=null;
+function openRest(){document.getElementById('rest-timer').classList.add('visible');resetRest();}
+function closeRest(){clearInterval(restInterval);restRunning=false;document.getElementById('rest-timer').classList.remove('visible');}
+function setRestDuration(s){restDur=s;restRemain=s;restRunning=false;clearInterval(restInterval);document.querySelectorAll('.rest-preset').forEach(b=>b.classList.toggle('active',(s===60&&b.textContent==='60s')||(s===90&&b.textContent==='90s')||(s===120&&b.textContent==='2m')||(s===180&&b.textContent==='3m')));updateRestDisplay();}
+function toggleRest(){
+  if(restRunning){clearInterval(restInterval);restRunning=false;document.getElementById('rest-play-btn').innerHTML='&#9654; Start';}
+  else{if(restRemain<=0)restRemain=restDur;restRunning=true;document.getElementById('rest-play-btn').innerHTML='&#9646;&#9646; Pauza';restInterval=setInterval(()=>{restRemain--;if(restRemain<=0){restRemain=0;clearInterval(restInterval);restRunning=false;document.getElementById('rest-play-btn').innerHTML='&#9654; Start';if('vibrate'in navigator)navigator.vibrate([200,100,200]);}updateRestDisplay();},1000);}
+}
+function resetRest(){clearInterval(restInterval);restRunning=false;restRemain=restDur;document.getElementById('rest-play-btn').innerHTML='&#9654; Start';updateRestDisplay();}
+function updateRestDisplay(){
+  const m=Math.floor(restRemain/60),s=restRemain%60;
+  document.getElementById('rest-display').textContent=m+':'+(s<10?'0':'')+s;
+  document.getElementById('rest-arc').style.strokeDashoffset=CIRCUM*(1-(restDur>0?restRemain/restDur:0));
+  document.getElementById('rest-arc').classList.toggle('low',restRemain<=10&&restRemain>0);
+}
+
+const HCIRC=2*Math.PI*59;
+let holdDur=35,holdRemain=35,holdRunning=false,holdInterval=null;
+function openHold(exName,setsText){
+  const info=EX_INFO[exName]||{};holdDur=info.holdSeconds||35;holdRemain=holdDur;holdRunning=false;clearInterval(holdInterval);
+  document.getElementById('hold-ex-name').textContent=exName;
+  document.getElementById('hold-ex-sub').textContent=setsText;
+  document.getElementById('hold-play-btn').innerHTML='&#9654; Start';
+  document.getElementById('hold-status').textContent='Stiskni start a drž pozici';
+  document.getElementById('hold-arc').classList.remove('done');
+  document.getElementById('hold-modal').classList.add('visible');
+  updateHoldDisplay();
+}
+function closeHold(){clearInterval(holdInterval);holdRunning=false;document.getElementById('hold-modal').classList.remove('visible');}
+function toggleHold(){
+  if(holdRunning){clearInterval(holdInterval);holdRunning=false;document.getElementById('hold-play-btn').innerHTML='&#9654; Pokračovat';document.getElementById('hold-status').textContent='Pozastaveno';}
+  else{if(holdRemain<=0)holdRemain=holdDur;holdRunning=true;document.getElementById('hold-play-btn').innerHTML='&#9646;&#9646; Pauza';document.getElementById('hold-status').textContent='Drž pozici! 💪';holdInterval=setInterval(()=>{holdRemain--;if(holdRemain<=0){holdRemain=0;clearInterval(holdInterval);holdRunning=false;document.getElementById('hold-play-btn').innerHTML='✓ Hotovo!';document.getElementById('hold-status').textContent='Výborně! 🎉';document.getElementById('hold-arc').classList.add('done');if('vibrate'in navigator)navigator.vibrate([300,100,300]);}updateHoldDisplay();},1000);}
+}
+function updateHoldDisplay(){document.getElementById('hold-time').textContent=holdRemain;document.getElementById('hold-arc').style.strokeDashoffset=HCIRC*(1-(holdDur>0?holdRemain/holdDur:0));}
+
+function openInfo(exName){
+  const info=EX_INFO[exName];if(!info)return;
+  document.getElementById('info-name').textContent=exName;
+  document.getElementById('info-muscle').textContent=info.muscle||'';
+  document.getElementById('info-desc').textContent=info.desc||'';
+  document.getElementById('info-steps').innerHTML=(info.steps||[]).map((s,i)=>`<li><span class="step-num">${i+1}</span><span>${s}</span></li>`).join('');
+  const tips=document.getElementById('info-tips');tips.innerHTML=info.tips?'<strong>Tip:</strong> '+info.tips:'';
+  const vid=document.getElementById('info-video');vid.href=info.video||'#';vid.style.display=info.video?'inline-flex':'none';
+  document.getElementById('info-modal').classList.add('visible');
+}
+function closeInfo(e){if(!e||e.target===document.getElementById('info-modal'))document.getElementById('info-modal').classList.remove('visible');}
+
+updateRestDisplay();
+if(projects.length===0){const dp={id:'proj_default',name:'Můj první plán',emoji:'💪',weeks:buildDefaultWeeks(16),createdAt:new Date().toISOString()};projects.push(dp);saveProjects(projects);}
+renderProjects();
+if('serviceWorker'in navigator)navigator.serviceWorker.register('sw.js').catch(()=>{});
+</script>
+</body>
+</html>
